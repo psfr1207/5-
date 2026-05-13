@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>우리 몸의 구조와 기능 — 개념이해도 검사</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:16px;color:#111;background:#f8f9fa;min-height:100vh}
+#root{max-width:780px;margin:0 auto;padding:0 0 80px}
+.btn{padding:10px 20px;border-radius:8px;border:1px solid rgba(0,0,0,0.18);background:#fff;color:#111;font-size:15px;cursor:pointer;transition:background 0.15s;font-family:inherit}
+.btn:hover{background:#f0f0f0}
+.btn:disabled{opacity:0.4;cursor:not-allowed}
+.btn-green{background:#4ade80;border-color:#22c55e;color:#052e16;font-weight:600}
+.btn-green:hover:not(:disabled){background:#22c55e}
+.btn-blue{background:#dbeafe;border-color:#3b82f6;color:#1e3a8a;font-weight:600}
+.btn-blue:hover:not(:disabled){background:#bfdbfe}
+.btn-amber{background:#fef3c7;border-color:#d97706;color:#78350f;font-weight:600}
+.btn-amber:hover:not(:disabled){background:#fde68a}
+.btn-purple{background:#ede9fe;border-color:#7c3aed;color:#2e1065;font-weight:600}
+.btn-purple:hover:not(:disabled){background:#ddd6fe}
+.btn-excel{background:#166534;border-color:#14532d;color:#fff;font-weight:600}
+.btn-excel:hover:not(:disabled){background:#14532d}
+.btn-excel2{background:#0f3d20;border-color:#0a2912;color:#fff;font-weight:600}
+.btn-excel2:hover:not(:disabled){background:#0a2912}
+.card{background:#fff;border:1px solid rgba(0,0,0,0.1);border-radius:12px;padding:1.25rem}
+.badge{display:inline-block;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600}
+.badge-사실적{background:#dbeafe;color:#1e40af}
+.badge-적용적{background:#fef3c7;color:#92400e}
+.badge-전이적{background:#ede9fe;color:#4c1d95}
+input[type=text],textarea{width:100%;padding:10px 12px;border:1px solid rgba(0,0,0,0.2);border-radius:8px;font-size:15px;color:#111;background:#fff;font-family:inherit;outline:none}
+input[type=text]:focus,textarea:focus{border-color:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,0.15)}
+textarea{resize:vertical;min-height:110px;line-height:1.7}
+.opt-btn{width:100%;text-align:left;padding:13px 16px;border-radius:8px;border:1.5px solid rgba(0,0,0,0.12);background:#fff;color:#111;font-size:15px;cursor:pointer;transition:all 0.15s;margin-bottom:8px;font-family:inherit;line-height:1.5}
+.opt-btn:hover{border-color:#4ade80;background:#f0fdf4}
+.opt-btn.selected{border-color:#22c55e;background:#f0fdf4;color:#052e16;font-weight:600}
+.progress-bar{height:6px;background:rgba(0,0,0,0.08);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:#4ade80;transition:width 0.3s ease}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:9px 12px;background:#f1f5f9;text-align:left;font-weight:600;border-bottom:1px solid #e2e8f0;white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+tr:hover td{background:#fafafa}
+.sc{text-align:center;font-weight:600}
+.page{padding:1.5rem 1rem}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState, useEffect, useCallback} = React;
+
+/* ══════════════════════════════════════════
+   ★ Google Apps Script 배포 URL 입력
+     (API 키는 GAS 스크립트 속성에 보관)
+══════════════════════════════════════════ */
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbzLXIHnr3zI3leXVLcongIS9B1K7g2XYkuLEpJ51It_D8R-CKKAlw-0V7AK1lrf6eREeQ/exec';
+
+/* ══════════════════════════════════════════
+   ★ 교사 비밀번호
+══════════════════════════════════════════ */
+const TEACHER_PASSWORD = 'teacher1234';
+
+/* ══════════════════════════════════════════
+   문항 데이터 — 5학년 「우리 몸의 구조와 기능」
+   A형=사전검사 / B형=즉각사후검사 / C형=파지검사
+══════════════════════════════════════════ */
+const EXAMS = {
+A:{label:'A형 (사전검사)', qs:[
+  /* ── 사실적 이해 1~5번 ── */
+  {id:1,cat:'사실적',type:'mc',pts:2,
+   q:'다음 중 뼈의 역할로 알맞지 않은 것은?',
+   opts:['몸의 형태를 만들어 준다.','심장을 보호해 준다.','음식물을 소화시킨다.','몸을 지탱해 준다.'],ans:3},
+  {id:2,cat:'사실적',type:'mc',pts:2,
+   q:'음식물이 지나가는 소화기관의 순서로 맞는 것은?',
+   opts:['입 → 위 → 식도 → 작은창자','입 → 식도 → 위 → 작은창자','식도 → 입 → 위 → 작은창자','입 → 식도 → 작은창자 → 위'],ans:2},
+  {id:3,cat:'사실적',type:'mc',pts:2,
+   q:'순환기관에 해당하는 것끼리 묶인 것은?',
+   opts:['폐, 코','콩팥, 방광','심장, 혈관','위, 작은창자'],ans:3},
+  {id:4,cat:'사실적',type:'mc',pts:2,
+   q:'숨을 들이마실 때 공기가 이동하는 경로로 맞는 것은?',
+   opts:['폐 → 숨관가지 → 숨관 → 코','코 → 숨관 → 숨관가지 → 폐','코 → 폐 → 숨관가지 → 숨관','숨관가지 → 숨관 → 코 → 폐'],ans:2},
+  {id:5,cat:'사실적',type:'mc',pts:2,
+   q:'콩팥에 대한 설명으로 맞는 것은?',
+   opts:['혈액 속 산소를 흡수한다.','음식물의 영양소를 흡수한다.','혈액을 온몸으로 내보낸다.','혈액 속 노폐물을 걸러 오줌을 만든다.'],ans:4},
+  /* ── 적용적 이해 6~10번 ── */
+  {id:6,cat:'적용적',type:'mc',pts:2,
+   q:'팔을 구부릴 때, 팔 안쪽 근육은 어떻게 되는가?',
+   opts:['이완(늘어남)된다.','수축(줄어듦)된다.','변화가 없다.','끊어진다.'],ans:2},
+  {id:7,cat:'적용적',type:'mc',pts:2,
+   q:'주영이는 밥을 먹었다. 음식물이 소화되어 영양소가 혈액으로 흡수되는 기관은?',
+   opts:['위','식도','작은창자','큰창자'],ans:3},
+  {id:8,cat:'적용적',type:'mc',pts:2,
+   q:'운동을 하고 나면 숨이 빨라지는 이유로 가장 알맞은 것은?',
+   opts:['뼈가 더 튼튼해지기 때문에','소화가 더 잘 되기 때문에','근육에 더 많은 산소가 필요하기 때문에','혈액이 줄어들기 때문에'],ans:3},
+  {id:9,cat:'적용적',type:'mc',pts:2,
+   q:'물을 많이 마셨더니 오줌이 더 자주 나왔다. 이와 관련된 기관의 순서는?',
+   opts:['폐 → 숨관 → 코','콩팥 → 오줌관 → 방광','심장 → 혈관 → 온몸','위 → 작은창자 → 큰창자'],ans:2},
+  {id:10,cat:'적용적',type:'mc',pts:2,
+   q:'심장이 빠르게 뛰는 것을 느낀 지수는 어떤 활동을 한 것일까?',
+   opts:['잠을 자고 있었다.','책을 읽고 있었다.','줄넘기를 열심히 했다.','식사를 하고 있었다.'],ans:3},
+  /* ── 전이적 이해 11~15번 ── */
+  {id:11,cat:'전이적',type:'essay',pts:4,
+   q:'갈비뼈에 금이 간 환자는 어떤 기관이 보호를 잃을 수 있는지 쓰고, 그 이유를 설명하시오.',
+   model:'심장과 폐 / 갈비뼈는 흉곽을 이루어 심장과 폐를 외부 충격으로부터 보호하기 때문이다.',
+   keys:['심장','폐','갈비뼈','흉곽','보호']},
+  {id:12,cat:'전이적',type:'essay',pts:4,
+   q:'물고기는 물속에서 숨을 쉴 수 있지만 사람은 물속에서 숨을 쉴 수 없다. 그 이유를 호흡기관과 관련하여 설명하시오.',
+   model:'사람의 폐는 공기 중의 산소를 받아들이도록 되어 있어 물속 산소를 흡수할 수 없다. 물고기는 아가미로 물속에 녹아 있는 산소를 흡수한다.',
+   keys:['폐','아가미','산소','공기']},
+  {id:13,cat:'전이적',type:'essay',pts:4,
+   q:'신장(콩팥) 이식 수술을 받은 사람이 수술 전보다 건강해졌다면, 콩팥이 어떤 역할을 다시 하게 된 것인지 설명하시오.',
+   model:'혈액 속 노폐물을 다시 걸러낼 수 있게 되어 몸에 노폐물이 쌓이지 않고 깨끗한 혈액이 온몸을 순환하게 된다.',
+   keys:['노폐물','혈액','여과','오줌']},
+  {id:14,cat:'전이적',type:'essay',pts:4,
+   q:'100m 달리기 직후와 20분 후의 심장박동 수를 비교하면 어떤 차이가 있을지 예측하고, 그 이유를 쓰시오.',
+   model:'달리기 직후가 훨씬 빠르다. 운동 중 근육에 산소와 영양소를 빨리 공급하기 위해 심장이 빠르게 뛰고, 운동이 끝나면 필요량이 줄어들어 점차 느려진다.',
+   keys:['심장박동','산소','영양소','근육','빠르다']},
+  {id:15,cat:'전이적',type:'essay',pts:4,
+   q:'밥을 먹고 바로 격렬한 운동을 하면 배가 아플 수 있다. 이 현상을 소화기관과 순환기관의 역할로 설명하시오.',
+   model:'소화를 위해 소화기관에 혈액이 집중되어야 하는 동시에, 운동 중에는 근육에도 혈액이 많이 필요하다. 혈액이 두 곳으로 나뉘어 공급되면서 소화기관의 움직임이 방해를 받아 복통이 생길 수 있다.',
+   keys:['소화기관','혈액','순환','근육','복통']}
+]},
+
+B:{label:'B형 (즉각사후검사)', qs:[
+  /* ── 사실적 이해 1~5번 ── */
+  {id:1,cat:'사실적',type:'mc',pts:2,
+   q:'순환기관에 해당하는 것끼리 묶인 것은?',
+   opts:['폐, 코','콩팥, 방광','심장, 혈관','위, 작은창자'],ans:3},
+  {id:2,cat:'사실적',type:'mc',pts:2,
+   q:'다음 중 뼈의 역할로 알맞지 않은 것은?',
+   opts:['몸의 형태를 만들어 준다.','심장을 보호해 준다.','음식물을 소화시킨다.','몸을 지탱해 준다.'],ans:3},
+  {id:3,cat:'사실적',type:'mc',pts:2,
+   q:'콩팥에 대한 설명으로 맞는 것은?',
+   opts:['혈액 속 산소를 흡수한다.','음식물의 영양소를 흡수한다.','혈액을 온몸으로 내보낸다.','혈액 속 노폐물을 걸러 오줌을 만든다.'],ans:4},
+  {id:4,cat:'사실적',type:'mc',pts:2,
+   q:'음식물이 지나가는 소화기관의 순서로 맞는 것은?',
+   opts:['입 → 위 → 식도 → 작은창자','입 → 식도 → 위 → 작은창자','식도 → 입 → 위 → 작은창자','입 → 식도 → 작은창자 → 위'],ans:2},
+  {id:5,cat:'사실적',type:'mc',pts:2,
+   q:'숨을 들이마실 때 공기가 이동하는 경로로 맞는 것은?',
+   opts:['폐 → 숨관가지 → 숨관 → 코','코 → 숨관 → 숨관가지 → 폐','코 → 폐 → 숨관가지 → 숨관','숨관가지 → 숨관 → 코 → 폐'],ans:2},
+  /* ── 적용적 이해 6~10번 ── */
+  {id:6,cat:'적용적',type:'mc',pts:2,
+   q:'물을 많이 마셨더니 오줌이 더 자주 나왔다. 이와 관련된 기관의 순서는?',
+   opts:['폐 → 숨관 → 코','콩팥 → 오줌관 → 방광','심장 → 혈관 → 온몸','위 → 작은창자 → 큰창자'],ans:2},
+  {id:7,cat:'적용적',type:'mc',pts:2,
+   q:'주영이는 밥을 먹었다. 음식물이 소화되어 영양소가 혈액으로 흡수되는 기관은?',
+   opts:['위','식도','작은창자','큰창자'],ans:3},
+  {id:8,cat:'적용적',type:'mc',pts:2,
+   q:'심장이 빠르게 뛰는 것을 느낀 지수는 어떤 활동을 한 것일까?',
+   opts:['잠을 자고 있었다.','책을 읽고 있었다.','줄넘기를 열심히 했다.','식사를 하고 있었다.'],ans:3},
+  {id:9,cat:'적용적',type:'mc',pts:2,
+   q:'팔을 구부릴 때, 팔 안쪽 근육은 어떻게 되는가?',
+   opts:['이완(늘어남)된다.','수축(줄어듦)된다.','변화가 없다.','끊어진다.'],ans:2},
+  {id:10,cat:'적용적',type:'mc',pts:2,
+   q:'운동을 하고 나면 숨이 빨라지는 이유로 가장 알맞은 것은?',
+   opts:['뼈가 더 튼튼해지기 때문에','소화가 더 잘 되기 때문에','근육에 더 많은 산소가 필요하기 때문에','혈액이 줄어들기 때문에'],ans:3},
+  /* ── 전이적 이해 11~15번 ── */
+  {id:11,cat:'전이적',type:'essay',pts:4,
+   q:'100m 달리기 직후와 20분 후의 심장박동 수를 비교하면 어떤 차이가 있을지 예측하고, 그 이유를 쓰시오.',
+   model:'달리기 직후가 훨씬 빠르다. 운동 중 근육에 산소와 영양소를 빨리 공급하기 위해 심장이 빠르게 뛰고, 운동이 끝나면 필요량이 줄어들어 점차 느려진다.',
+   keys:['심장박동','산소','영양소','근육','빠르다']},
+  {id:12,cat:'전이적',type:'essay',pts:4,
+   q:'신장(콩팥) 이식 수술을 받은 사람이 수술 전보다 건강해졌다면, 콩팥이 어떤 역할을 다시 하게 된 것인지 설명하시오.',
+   model:'혈액 속 노폐물을 다시 걸러낼 수 있게 되어 몸에 노폐물이 쌓이지 않고 깨끗한 혈액이 온몸을 순환하게 된다.',
+   keys:['노폐물','혈액','여과','오줌']},
+  {id:13,cat:'전이적',type:'essay',pts:4,
+   q:'밥을 먹고 바로 격렬한 운동을 하면 배가 아플 수 있다. 이 현상을 소화기관과 순환기관의 역할로 설명하시오.',
+   model:'소화를 위해 소화기관에 혈액이 집중되어야 하는 동시에, 운동 중에는 근육에도 혈액이 많이 필요하다. 혈액이 두 곳으로 나뉘어 공급되면서 소화기관의 움직임이 방해를 받아 복통이 생길 수 있다.',
+   keys:['소화기관','혈액','순환','근육','복통']},
+  {id:14,cat:'전이적',type:'essay',pts:4,
+   q:'갈비뼈에 금이 간 환자는 어떤 기관이 보호를 잃을 수 있는지 쓰고, 그 이유를 설명하시오.',
+   model:'심장과 폐 / 갈비뼈는 흉곽을 이루어 심장과 폐를 외부 충격으로부터 보호하기 때문이다.',
+   keys:['심장','폐','갈비뼈','흉곽','보호']},
+  {id:15,cat:'전이적',type:'essay',pts:4,
+   q:'물고기는 물속에서 숨을 쉴 수 있지만 사람은 물속에서 숨을 쉴 수 없다. 그 이유를 호흡기관과 관련하여 설명하시오.',
+   model:'사람의 폐는 공기 중의 산소를 받아들이도록 되어 있어 물속 산소를 흡수할 수 없다. 물고기는 아가미로 물속에 녹아 있는 산소를 흡수한다.',
+   keys:['폐','아가미','산소','공기']}
+]},
+
+C:{label:'C형 (파지검사)', qs:[
+  /* ── 사실적 이해 1~5번 ── */
+  {id:1,cat:'사실적',type:'mc',pts:2,
+   q:'콩팥에 대한 설명으로 맞는 것은?',
+   opts:['혈액 속 산소를 흡수한다.','음식물의 영양소를 흡수한다.','혈액을 온몸으로 내보낸다.','혈액 속 노폐물을 걸러 오줌을 만든다.'],ans:4},
+  {id:2,cat:'사실적',type:'mc',pts:2,
+   q:'순환기관에 해당하는 것끼리 묶인 것은?',
+   opts:['폐, 코','콩팥, 방광','심장, 혈관','위, 작은창자'],ans:3},
+  {id:3,cat:'사실적',type:'mc',pts:2,
+   q:'다음 중 뼈의 역할로 알맞지 않은 것은?',
+   opts:['몸의 형태를 만들어 준다.','심장을 보호해 준다.','음식물을 소화시킨다.','몸을 지탱해 준다.'],ans:3},
+  {id:4,cat:'사실적',type:'mc',pts:2,
+   q:'숨을 들이마실 때 공기가 이동하는 경로로 맞는 것은?',
+   opts:['폐 → 숨관가지 → 숨관 → 코','코 → 숨관 → 숨관가지 → 폐','코 → 폐 → 숨관가지 → 숨관','숨관가지 → 숨관 → 코 → 폐'],ans:2},
+  {id:5,cat:'사실적',type:'mc',pts:2,
+   q:'음식물이 지나가는 소화기관의 순서로 맞는 것은?',
+   opts:['입 → 위 → 식도 → 작은창자','입 → 식도 → 위 → 작은창자','식도 → 입 → 위 → 작은창자','입 → 식도 → 작은창자 → 위'],ans:2},
+  /* ── 적용적 이해 6~10번 ── */
+  {id:6,cat:'적용적',type:'mc',pts:2,
+   q:'주영이는 밥을 먹었다. 음식물이 소화되어 영양소가 혈액으로 흡수되는 기관은?',
+   opts:['위','식도','작은창자','큰창자'],ans:3},
+  {id:7,cat:'적용적',type:'mc',pts:2,
+   q:'심장이 빠르게 뛰는 것을 느낀 지수는 어떤 활동을 한 것일까?',
+   opts:['잠을 자고 있었다.','책을 읽고 있었다.','줄넘기를 열심히 했다.','식사를 하고 있었다.'],ans:3},
+  {id:8,cat:'적용적',type:'mc',pts:2,
+   q:'운동을 하고 나면 숨이 빨라지는 이유로 가장 알맞은 것은?',
+   opts:['뼈가 더 튼튼해지기 때문에','소화가 더 잘 되기 때문에','근육에 더 많은 산소가 필요하기 때문에','혈액이 줄어들기 때문에'],ans:3},
+  {id:9,cat:'적용적',type:'mc',pts:2,
+   q:'팔을 구부릴 때, 팔 안쪽 근육은 어떻게 되는가?',
+   opts:['이완(늘어남)된다.','수축(줄어듦)된다.','변화가 없다.','끊어진다.'],ans:2},
+  {id:10,cat:'적용적',type:'mc',pts:2,
+   q:'물을 많이 마셨더니 오줌이 더 자주 나왔다. 이와 관련된 기관의 순서는?',
+   opts:['폐 → 숨관 → 코','콩팥 → 오줌관 → 방광','심장 → 혈관 → 온몸','위 → 작은창자 → 큰창자'],ans:2},
+  /* ── 전이적 이해 11~15번 ── */
+  {id:11,cat:'전이적',type:'essay',pts:4,
+   q:'밥을 먹고 바로 격렬한 운동을 하면 배가 아플 수 있다. 이 현상을 소화기관과 순환기관의 역할로 설명하시오.',
+   model:'소화를 위해 소화기관에 혈액이 집중되어야 하는 동시에, 운동 중에는 근육에도 혈액이 많이 필요하다. 혈액이 두 곳으로 나뉘어 공급되면서 소화기관의 움직임이 방해를 받아 복통이 생길 수 있다.',
+   keys:['소화기관','혈액','순환','근육','복통']},
+  {id:12,cat:'전이적',type:'essay',pts:4,
+   q:'물고기는 물속에서 숨을 쉴 수 있지만 사람은 물속에서 숨을 쉴 수 없다. 그 이유를 호흡기관과 관련하여 설명하시오.',
+   model:'사람의 폐는 공기 중의 산소를 받아들이도록 되어 있어 물속 산소를 흡수할 수 없다. 물고기는 아가미로 물속에 녹아 있는 산소를 흡수한다.',
+   keys:['폐','아가미','산소','공기']},
+  {id:13,cat:'전이적',type:'essay',pts:4,
+   q:'100m 달리기 직후와 20분 후의 심장박동 수를 비교하면 어떤 차이가 있을지 예측하고, 그 이유를 쓰시오.',
+   model:'달리기 직후가 훨씬 빠르다. 운동 중 근육에 산소와 영양소를 빨리 공급하기 위해 심장이 빠르게 뛰고, 운동이 끝나면 필요량이 줄어들어 점차 느려진다.',
+   keys:['심장박동','산소','영양소','근육','빠르다']},
+  {id:14,cat:'전이적',type:'essay',pts:4,
+   q:'갈비뼈에 금이 간 환자는 어떤 기관이 보호를 잃을 수 있는지 쓰고, 그 이유를 설명하시오.',
+   model:'심장과 폐 / 갈비뼈는 흉곽을 이루어 심장과 폐를 외부 충격으로부터 보호하기 때문이다.',
+   keys:['심장','폐','갈비뼈','흉곽','보호']},
+  {id:15,cat:'전이적',type:'essay',pts:4,
+   q:'신장(콩팥) 이식 수술을 받은 사람이 수술 전보다 건강해졌다면, 콩팥이 어떤 역할을 다시 하게 된 것인지 설명하시오.',
+   model:'혈액 속 노폐물을 다시 걸러낼 수 있게 되어 몸에 노폐물이 쌓이지 않고 깨끗한 혈액이 온몸을 순환하게 된다.',
+   keys:['노폐물','혈액','여과','오줌']}
+]}
+};
+
+/* ══════════════════════════════════════════
+   GAS API 레이어
+══════════════════════════════════════════ */
+async function gasPost(body) {
+  const res  = await fetch(GAS_URL, {
+    method:  'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body:    JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || '서버 오류');
+  return data;
+}
+
+async function gasGet(params) {
+  const qs  = new URLSearchParams(params).toString();
+  const res = await fetch(`${GAS_URL}?${qs}`);
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || '서버 오류');
+  return data;
+}
+
+async function apiCheck(sid, tt) {
+  try { return (await gasGet({ action:'check', sid, tt })).exists; }
+  catch { return false; }
+}
+
+async function apiGrade(questions, answers) {
+  return (await gasPost({ action:'grade', questions, answers })).grades;
+}
+
+async function apiSave(result) {
+  return gasPost({ action:'save', ...result });
+}
+
+async function apiLoadAll() {
+  return (await gasGet({ action:'all' })).results;
+}
+
+/* ══════════════════════════════════════════
+   점수 계산
+══════════════════════════════════════════ */
+function calcScores(qs, answers, grades) {
+  const s = { 사실적:0, 적용적:0, 전이적:0 };
+  qs.forEach(q => {
+    const sc = q.type === 'mc'
+      ? (answers[q.id] === q.ans ? q.pts : 0)
+      : ((grades && grades[q.id]) ? grades[q.id].score : 0);
+    s[q.cat] += sc;
+  });
+  return { ...s, total: s.사실적 + s.적용적 + s.전이적 };
+}
+
+/* ══════════════════════════════════════════
+   엑셀 내보내기
+══════════════════════════════════════════ */
+function exportExcel(allResults, groupFilter, filename) {
+  const data = allResults.filter(r => !groupFilter || r.group === groupFilter);
+  if (!data.length) { alert('내보낼 데이터가 없습니다.'); return; }
+
+  const map = {};
+  data.forEach(r => {
+    if (!map[r.studentId]) map[r.studentId] = { ID:r.studentId, GRP:r.group };
+    map[r.studentId][r.testType] = r.scores;
+  });
+
+  const COL  = ['학생ID','집단','01_총점','01_사실','01_적용','01_전이','02_총점','02_사실','02_적용','02_전이','03_총점','03_사실','03_적용','03_전이'];
+  const H1   = ['학생ID','집단','사전검사(A형)','','','','즉각사후검사(B형)','','','','파지검사(C형)','','',''];
+  const H2   = ['','','01_총점','01_사실','01_적용','01_전이','02_총점','02_사실','02_적용','02_전이','03_총점','03_사실','03_적용','03_전이'];
+  const TMAP = { '01':'A','02':'B','03':'C' };
+  const CMAP = { '총점':'total','사실':'사실적','적용':'적용적','전이':'전이적' };
+
+  const buildSheet = src => {
+    const rows = Object.values(src).sort((a,b)=>a.ID.localeCompare(b.ID)).map(s =>
+      COL.map(c => {
+        if (c==='학생ID') return s.ID;
+        if (c==='집단')   return s.GRP;
+        const [p,cat] = c.split('_');
+        const sc = s[TMAP[p]];
+        return sc != null ? sc[CMAP[cat]] : '';
+      })
+    );
+    const ws = XLSX.utils.aoa_to_sheet([H1,H2,...rows]);
+    ws['!cols']   = COL.map((_,i) => ({ wch: i<2?14:9 }));
+    ws['!merges'] = [
+      {s:{r:0,c:0},e:{r:1,c:0}},{s:{r:0,c:1},e:{r:1,c:1}},
+      {s:{r:0,c:2},e:{r:0,c:5}},{s:{r:0,c:6},e:{r:0,c:9}},{s:{r:0,c:10},e:{r:0,c:13}}
+    ];
+    return ws;
+  };
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, buildSheet(map), groupFilter||'전체');
+  if (!groupFilter) {
+    ['설명집단','질문집단'].forEach(g => {
+      const gd = allResults.filter(r=>r.group===g);
+      if (!gd.length) return;
+      const gm = {};
+      gd.forEach(r=>{ if(!gm[r.studentId]) gm[r.studentId]={ID:r.studentId,GRP:r.group}; gm[r.studentId][r.testType]=r.scores; });
+      XLSX.utils.book_append_sheet(wb, buildSheet(gm), g);
+    });
+  }
+  XLSX.writeFile(wb, filename);
+}
+
+/* ══════════════════════════════════════════
+   문항별 점수 내보내기 ①
+   — 내적 타당도(Cronbach's α)용
+   — 형별 시트 / 학생 1명 = 1행
+   — 열: 학생ID, 집단, 문1~문15 개별점수, 총점
+══════════════════════════════════════════ */
+function exportItemScores(allResults, filename) {
+  if (!allResults.length) { alert('내보낼 데이터가 없습니다.'); return; }
+
+  const wb = XLSX.utils.book_new();
+
+  ['A','B','C'].forEach(tt => {
+    const rows = allResults.filter(r => r.testType === tt);
+    if (!rows.length) return;
+
+    const qs = EXAMS[tt].qs; // 해당 형의 문항 배열
+
+    // 헤더: 학생ID, 집단, 문1~문15, 총점
+    const header = ['학생ID','집단',
+      ...qs.map(q => `문${q.id}(${q.cat.slice(0,1)}·${q.pts}점)`),
+      '총점'
+    ];
+
+    const dataRows = rows
+      .sort((a,b) => String(a.studentId).localeCompare(String(b.studentId)))
+      .map(r => {
+        const itemScores = qs.map(q => {
+          if (q.type === 'mc') {
+            return (r.answers && r.answers[q.id] === q.ans) ? q.pts : 0;
+          } else {
+            return (r.grades && r.grades[q.id]) ? r.grades[q.id].score : 0;
+          }
+        });
+        return [r.studentId, r.group, ...itemScores, r.scores.total];
+      });
+
+    const ws = XLSX.utils.aoa_to_sheet([header, ...dataRows]);
+    ws['!cols'] = header.map((_,i) => ({ wch: i===0?14 : i===1?10 : 9 }));
+
+    // 헤더 행 스타일 구분을 위해 셀에 주석 표시 (색상은 xlsx 라이브러리 한계로 생략)
+    XLSX.utils.book_append_sheet(wb, ws, `${tt}형_문항별`);
+  });
+
+  XLSX.writeFile(wb, filename);
+}
+
+/* ══════════════════════════════════════════
+   서술형 채점 신뢰도용 내보내기 ②
+   — Cohen's κ / ICC 계산용
+   — AI 채점 점수(채점자1)와 교사 입력란(채점자2) 병기
+   — 열: 학생ID, 집단, 검사형,
+          문11_AI, 문11_교사, 문12_AI, 문12_교사 … 문15
+══════════════════════════════════════════ */
+function exportEssayReliability(allResults, filename) {
+  if (!allResults.length) { alert('내보낼 데이터가 없습니다.'); return; }
+
+  const wb = XLSX.utils.book_new();
+
+  ['A','B','C'].forEach(tt => {
+    const rows = allResults.filter(r => r.testType === tt);
+    if (!rows.length) return;
+
+    const essayIds = EXAMS[tt].qs.filter(q => q.type === 'essay').map(q => q.id);
+
+    // 헤더 2행: 첫 번째 행에 문항명 병합, 두 번째 행에 채점자 구분
+    const H1 = ['학생ID','집단','검사형',
+      ...essayIds.flatMap(id => [`문${id}`, '']),
+      '서술형합계_AI','서술형합계_교사'
+    ];
+    const H2 = ['','','',
+      ...essayIds.flatMap(() => ['AI채점(1)', '교사채점(2)']),
+      '',''];
+
+    const merges = essayIds.map((_, i) => ({
+      s: { r:0, c: 3 + i*2 },
+      e: { r:0, c: 3 + i*2 + 1 }
+    }));
+    // 학생ID, 집단, 검사형도 2행 병합
+    [0,1,2].forEach(c => merges.push({ s:{r:0,c}, e:{r:1,c} }));
+    // 합계 열도 2행 병합
+    const lastC = 3 + essayIds.length*2;
+    merges.push({ s:{r:0,c:lastC},   e:{r:1,c:lastC}   });
+    merges.push({ s:{r:0,c:lastC+1}, e:{r:1,c:lastC+1} });
+
+    const dataRows = rows
+      .sort((a,b) => String(a.studentId).localeCompare(String(b.studentId)))
+      .map(r => {
+        const aiScores = essayIds.map(id =>
+          (r.grades && r.grades[id]) ? r.grades[id].score : ''
+        );
+        const teacherCols = essayIds.map(() => ''); // 교사가 직접 입력할 빈 칸
+        const paired = essayIds.flatMap((id, i) => [aiScores[i], teacherCols[i]]);
+        const aiTotal = aiScores.reduce((s,v) => s + (typeof v==='number'?v:0), 0);
+        return [r.studentId, r.group, r.testType, ...paired, aiTotal, ''];
+      });
+
+    const ws = XLSX.utils.aoa_to_sheet([H1, H2, ...dataRows]);
+    ws['!merges'] = merges;
+    ws['!cols'] = [
+      {wch:14},{wch:10},{wch:8},
+      ...essayIds.flatMap(() => [{wch:11},{wch:11}]),
+      {wch:14},{wch:14}
+    ];
+
+    XLSX.utils.book_append_sheet(wb, ws, `${tt}형_서술형신뢰도`);
+  });
+
+  XLSX.writeFile(wb, filename);
+}
+
+/* ══════════════════════════════════════════
+   홈
+══════════════════════════════════════════ */
+function Home({ onStudent, onTeacher }) {
+  return (
+    <div style={{padding:'3rem 1.5rem',maxWidth:440,margin:'0 auto',textAlign:'center'}}>
+      <div style={{fontSize:60,marginBottom:16}}>🫀</div>
+      <h1 style={{fontSize:24,fontWeight:700,marginBottom:8}}>우리 몸의 구조와 기능</h1>
+      <p style={{fontSize:15,color:'#64748b',marginBottom:4}}>5학년 개념이해도 검사</p>
+      <p style={{fontSize:13,color:'#94a3b8',marginBottom:40}}>「우리 몸의 구조와 기능」 단원</p>
+      <div style={{display:'flex',flexDirection:'column',gap:12}}>
+        <button className="btn btn-green" style={{padding:'20px',fontSize:18,borderRadius:14}} onClick={onStudent}>학생 검사 시작하기</button>
+        <button className="btn" style={{padding:'15px',fontSize:15}} onClick={onTeacher}>교사 결과 확인하기</button>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════
+   학생 로그인
+══════════════════════════════════════════ */
+function StudentLogin({ onNext, onBack }) {
+  const [sid, setSid]           = useState('');
+  const [group, setGroup]       = useState('');
+  const [testType, setTestType] = useState('');
+  const [msg, setMsg]           = useState('');
+  const [loading, setLoading]   = useState(false);
+
+  const go = async () => {
+    if (!sid.trim() || !group || !testType) { setMsg('모든 항목을 입력·선택하세요.'); return; }
+    setLoading(true); setMsg('서버 확인 중...');
+    const exists = await apiCheck(sid.trim(), testType);
+    if (exists) { setMsg('이미 제출된 검사입니다. 선생님께 문의하세요.'); setLoading(false); return; }
+    setLoading(false); setMsg('');
+    onNext({ studentId: sid.trim(), group, testType });
+  };
+
+  return (
+    <div className="page" style={{maxWidth:480,margin:'0 auto'}}>
+      <button className="btn" style={{marginBottom:24,fontSize:13}} onClick={onBack}>← 처음으로</button>
+      <h2 style={{fontSize:22,fontWeight:700,marginBottom:28}}>검사 시작</h2>
+      <div style={{marginBottom:20}}>
+        <label style={{fontSize:14,color:'#475569',display:'block',marginBottom:8}}>학생 아이디</label>
+        <input type="text" placeholder="예: 5-1-01" value={sid} onChange={e=>{setSid(e.target.value);setMsg('');}} style={{fontSize:17}}/>
+      </div>
+      <div style={{marginBottom:20}}>
+        <label style={{fontSize:14,color:'#475569',display:'block',marginBottom:10}}>우리 집단</label>
+        <div style={{display:'flex',gap:8}}>
+          {['설명집단','질문집단'].map(g=>(
+            <button key={g} className={`btn ${group===g?'btn-green':''}`} style={{flex:1,padding:'16px',fontSize:15}} onClick={()=>{setGroup(g);setMsg('');}}>
+              {g}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div style={{marginBottom:32}}>
+        <label style={{fontSize:14,color:'#475569',display:'block',marginBottom:10}}>검사 종류</label>
+        <div style={{display:'flex',gap:8}}>
+          {[['A','사전검사'],['B','즉각사후검사'],['C','파지검사']].map(([k,lb])=>(
+            <button key={k} className={`btn ${testType===k?'btn-blue':''}`} style={{flex:1,padding:'12px 4px',fontSize:14}} onClick={()=>{setTestType(k);setMsg('');}}>
+              <div style={{fontWeight:700}}>{k}형</div>
+              <div style={{fontSize:11,marginTop:3,opacity:0.8}}>{lb}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+      {msg && <div style={{background:msg.includes('중')?'#f0fdf4':'#fef3c7',border:`1px solid ${msg.includes('중')?'#86efac':'#d97706'}`,borderRadius:8,padding:'12px 16px',marginBottom:20,fontSize:14,color:msg.includes('중')?'#166534':'#92400e'}}>{msg}</div>}
+      <button className="btn btn-green" style={{width:'100%',padding:'18px',fontSize:17}} onClick={go} disabled={loading}>
+        {loading ? '확인 중...' : '검사 시작 →'}
+      </button>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════
+   검사 인터페이스
+══════════════════════════════════════════ */
+function ExamInterface({ studentId, group, testType, onDone }) {
+  const exam   = EXAMS[testType];
+  const qs     = exam.qs;
+  const [idx, setIdx]         = useState(0);
+  const [answers, setAnswers] = useState({});
+  const [grading, setGrading] = useState(false);
+  const [prog, setProg]       = useState(0);
+  const [progMsg, setProgMsg] = useState('');
+  const q      = qs[idx];
+  const mcDone = qs.filter(q=>q.type==='mc').every(q=>answers[q.id]!==undefined);
+  const setAns = (qid, val) => setAnswers(prev=>({...prev,[qid]:val}));
+
+  const submit = async () => {
+    setGrading(true);
+    const essayQs = qs.filter(x=>x.type==='essay');
+    const essayAnswers = {};
+    essayQs.forEach(q => { essayAnswers[q.id] = answers[q.id] || ''; });
+
+    setProg(10); setProgMsg('서술형 AI 채점 중... (서버 처리)');
+    let grades = {};
+    try {
+      grades = await apiGrade(
+        essayQs.map(q=>({id:q.id, q:q.q, model:q.model, keys:q.keys})),
+        essayAnswers
+      );
+    } catch (err) {
+      console.error('채점 오류:', err);
+      essayQs.forEach(q => { grades[q.id] = { score:0, feedback:'채점 오류' }; });
+    }
+
+    setProg(70); setProgMsg('점수 집계 중...');
+    const scores = calcScores(qs, answers, grades);
+
+    setProg(85); setProgMsg('Google Sheets에 저장 중...');
+    try {
+      await apiSave({ studentId, group, testType, examLabel:exam.label, scores, answers, grades, timestamp:Date.now() });
+    } catch (err) {
+      console.error('저장 오류:', err);
+    }
+
+    setProg(100); setProgMsg('완료!');
+    await new Promise(r=>setTimeout(r,500));
+    setGrading(false);
+    onDone();
+  };
+
+  if (grading) return (
+    <div style={{padding:'4rem 2rem',maxWidth:400,margin:'0 auto',textAlign:'center'}}>
+      <div style={{fontSize:44,marginBottom:18}}>⏳</div>
+      <h2 style={{fontSize:20,fontWeight:700,marginBottom:10}}>채점 중입니다</h2>
+      <p style={{fontSize:14,color:'#64748b',marginBottom:28}}>{progMsg}</p>
+      <div className="progress-bar" style={{marginBottom:10}}><div className="progress-fill" style={{width:`${prog}%`}}/></div>
+      <p style={{fontSize:13,color:'#94a3b8'}}>{prog}%</p>
+    </div>
+  );
+
+  return (
+    <div style={{padding:'1rem',maxWidth:560,margin:'0 auto'}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10,padding:'0 0.5rem'}}>
+        <span style={{fontSize:13,color:'#64748b'}}>{exam.label}</span>
+        <span style={{fontSize:13,color:'#64748b',fontWeight:600}}>{idx+1} / {qs.length}</span>
+      </div>
+      <div className="progress-bar" style={{marginBottom:20}}><div className="progress-fill" style={{width:`${((idx+1)/qs.length)*100}%`}}/></div>
+
+      <div className="card" style={{marginBottom:16}}>
+        <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:14}}>
+          <span style={{fontSize:16,fontWeight:700}}>{idx+1}번</span>
+          <span className={`badge badge-${q.cat}`}>{q.cat} 이해</span>
+          <span style={{marginLeft:'auto',fontSize:13,color:'#64748b',fontWeight:600}}>{q.pts}점</span>
+        </div>
+        <p style={{fontSize:15,lineHeight:1.8,marginBottom:q.type==='mc'?18:14,color:'#1e293b'}}>{q.q}</p>
+        {q.type==='mc' && q.opts.map((o,i)=>(
+          <button key={i} className={`opt-btn ${answers[q.id]===(i+1)?'selected':''}`} onClick={()=>setAns(q.id,i+1)}>
+            <span style={{fontWeight:700,marginRight:10,fontSize:16}}>{'①②③④'[i]}</span>{o}
+          </button>
+        ))}
+        {q.type==='essay' && (
+          <>
+            <div style={{background:'#ede9fe',border:'1px solid #7c3aed',borderRadius:8,padding:'10px 14px',marginBottom:12,fontSize:13,color:'#4c1d95'}}>
+              ★ 알고 있는 것을 자유롭게 서술하세요 (최대 4점)
+            </div>
+            <textarea rows={6} placeholder="여기에 답을 쓰세요..." value={answers[q.id]||''} onChange={e=>setAns(q.id,e.target.value)}/>
+          </>
+        )}
+      </div>
+
+      <div style={{display:'flex',gap:8,marginBottom:16}}>
+        <button className="btn" style={{flex:1,padding:'14px'}} onClick={()=>setIdx(i=>i-1)} disabled={idx===0}>← 이전</button>
+        {idx < qs.length-1
+          ? <button className="btn btn-green" style={{flex:1,padding:'14px'}} onClick={()=>setIdx(i=>i+1)}>다음 →</button>
+          : <button className="btn btn-green" style={{flex:1,padding:'14px'}} onClick={submit} disabled={!mcDone}>제출하기 ✓</button>
+        }
+      </div>
+      <div style={{display:'flex',flexWrap:'wrap',gap:5,padding:'0 0.25rem'}}>
+        {qs.map((qq,i)=>{
+          const done = answers[qq.id]!==undefined && answers[qq.id]!=='';
+          return (
+            <button key={i} onClick={()=>setIdx(i)}
+              style={{width:34,height:34,borderRadius:7,fontSize:12,cursor:'pointer',fontWeight:600,
+                border:`2px solid ${i===idx?'#22c55e':done?'#86efac':'#e2e8f0'}`,
+                background:i===idx?'#dcfce7':done?'#f0fdf4':'#fff',
+                color:i===idx?'#052e16':done?'#16a34a':'#64748b'}}>
+              {i+1}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════
+   학생 완료
+══════════════════════════════════════════ */
+function StudentDone() {
+  return (
+    <div style={{padding:'5rem 2rem',maxWidth:400,margin:'0 auto',textAlign:'center'}}>
+      <div style={{width:80,height:80,borderRadius:'50%',background:'#dcfce7',display:'flex',alignItems:'center',justifyContent:'center',margin:'0 auto 24px',fontSize:36,color:'#16a34a'}}>✓</div>
+      <h2 style={{fontSize:24,fontWeight:700,marginBottom:14,color:'#052e16'}}>검사 제출 완료!</h2>
+      <p style={{fontSize:16,color:'#475569',lineHeight:1.8}}>수고했습니다.<br/>선생님께 완료 사실을 알려주세요.</p>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════
+   교사 대시보드
+══════════════════════════════════════════ */
+function TeacherDashboard({ onBack }) {
+  const [selGroup, setSelGroup]   = useState('설명집단');
+  const [selTest, setSelTest]     = useState('A');
+  const [all, setAll]             = useState([]);
+  const [loading, setLoading]     = useState(true);
+  const [loadErr, setLoadErr]     = useState('');
+  const [detailId, setDetailId]   = useState(null);
+  const [exporting, setExporting] = useState(false);
+  const [checked, setChecked]     = useState({});
+  const [deleting, setDeleting]   = useState(false);
+
+  const loadData = useCallback(async () => {
+    try {
+      const results = await apiLoadAll();
+      setAll(results); setLoadErr('');
+    } catch (err) { setLoadErr('로드 실패: ' + err.message); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(()=>{ loadData(); const t=setInterval(loadData,10000); return()=>clearInterval(t); },[loadData]);
+
+  const filtered = all.filter(r=>r.group===selGroup && r.testType===selTest);
+  const avg = (arr,fn) => { if(!arr.length) return '-'; return (arr.reduce((a,r)=>a+fn(r),0)/arr.length).toFixed(1); };
+  const doExport      = (gf,fn) => { setExporting(true); setTimeout(()=>{exportExcel(all,gf,fn);setExporting(false);},100); };
+  const doExportItem  = (fn)    => { setExporting(true); setTimeout(()=>{exportItemScores(all,fn);setExporting(false);},100); };
+  const doExportEssay = (fn)    => { setExporting(true); setTimeout(()=>{exportEssayReliability(all,fn);setExporting(false);},100); };
+
+  const ck = (r) => r.studentId + '_' + r.testType;
+  const toggleCheck = (r) => setChecked(prev=>({...prev,[ck(r)]:!prev[ck(r)]}));
+  const toggleAll   = () => {
+    const allChecked = filtered.every(r=>checked[ck(r)]);
+    const next = {};
+    filtered.forEach(r=>{ next[ck(r)] = !allChecked; });
+    setChecked(prev=>({...prev,...next}));
+  };
+  const checkedList  = filtered.filter(r=>checked[ck(r)]);
+  const allChecked   = filtered.length>0 && filtered.every(r=>checked[ck(r)]);
+
+  const deleteChecked = async () => {
+    if (!checkedList.length) { alert('삭제할 항목을 먼저 체크하세요.'); return; }
+    const names = checkedList.map(r=>`${r.studentId} (${r.testType}형)`).join('\n');
+    const ok = window.confirm(`아래 검사 결과를 삭제합니다.\n삭제 후 복구가 불가능합니다.\n\n${names}`);
+    if (!ok) return;
+    setDeleting(true); setLoadErr('');
+    try {
+      const items = checkedList.map(r=>({ studentId: r.studentId, testType: r.testType }));
+      const res = await fetch(GAS_URL, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ action: 'delete', items }),
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || '서버에서 삭제 실패');
+      setChecked({});
+      await loadData();
+      alert(`${data.deleted || checkedList.length}건 삭제 완료`);
+    } catch(err) {
+      setLoadErr('삭제 오류: ' + err.message);
+      alert('삭제 오류: ' + err.message);
+    }
+    setDeleting(false);
+  };
+
+  if (loading) return (
+    <div style={{padding:'4rem',textAlign:'center',color:'#64748b'}}>
+      <div style={{fontSize:36,marginBottom:12}}>⏳</div>
+      <p>Google Sheets에서 데이터 불러오는 중...</p>
+    </div>
+  );
+
+  /* 상세 보기 */
+  if (detailId) {
+    const detail = all.find(r=>r.studentId===detailId && r.testType===selTest);
+    if (!detail) return <div className="page"><button className="btn" onClick={()=>setDetailId(null)}>← 뒤로</button></div>;
+    const qs = EXAMS[selTest].qs;
+    return (
+      <div className="page" style={{maxWidth:640,margin:'0 auto'}}>
+        <button className="btn" style={{marginBottom:16,fontSize:13}} onClick={()=>setDetailId(null)}>← 목록으로</button>
+        <div style={{display:'flex',gap:10,alignItems:'center',marginBottom:20,flexWrap:'wrap'}}>
+          <h2 style={{fontSize:20,fontWeight:700}}>{detail.studentId}</h2>
+          <span className="badge" style={{background:'#dcfce7',color:'#166534'}}>{detail.group}</span>
+          <span className="badge badge-사실적">{detail.examLabel}</span>
+          <span style={{fontSize:12,color:'#94a3b8',marginLeft:'auto'}}>{detail.timestamp?new Date(detail.timestamp).toLocaleString('ko-KR'):''}</span>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:10,marginBottom:24}}>
+          {[['총점',detail.scores.total,40,'#dcfce7','#166534'],['사실적',detail.scores.사실적,10,'#dbeafe','#1e40af'],['적용적',detail.scores.적용적,10,'#fef3c7','#92400e'],['전이적',detail.scores.전이적,20,'#ede9fe','#4c1d95']].map(([lb,sc,mx,bg,tc])=>(
+            <div key={lb} style={{background:bg,borderRadius:10,padding:'12px 8px',textAlign:'center'}}>
+              <div style={{fontSize:12,color:tc,marginBottom:4,fontWeight:600}}>{lb}</div>
+              <div style={{fontSize:22,fontWeight:700,color:tc}}>{sc}<span style={{fontSize:12,fontWeight:400}}>/{mx}</span></div>
+            </div>
+          ))}
+        </div>
+        <h3 style={{fontSize:15,fontWeight:700,marginBottom:12}}>선다형 (1~10번)</h3>
+        <div style={{overflowX:'auto',marginBottom:24}}>
+          <table>
+            <thead><tr><th>번호</th><th>영역</th><th>학생 답</th><th>정답</th><th style={{textAlign:'center'}}>점수</th></tr></thead>
+            <tbody>
+              {qs.filter(q=>q.type==='mc').map(q=>{
+                const ok = detail.answers[q.id]===q.ans;
+                return (
+                  <tr key={q.id}>
+                    <td style={{fontWeight:600}}>{q.id}번</td>
+                    <td><span className={`badge badge-${q.cat}`} style={{fontSize:11}}>{q.cat}</span></td>
+                    <td>{detail.answers[q.id]?'①②③④'[(detail.answers[q.id]||1)-1]:'-'}</td>
+                    <td style={{fontWeight:600}}>{'①②③④'[q.ans-1]}</td>
+                    <td style={{textAlign:'center',fontWeight:700,color:ok?'#16a34a':'#dc2626'}}>{ok?q.pts:0}점</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <h3 style={{fontSize:15,fontWeight:700,marginBottom:12}}>서술형 (11~15번) — AI 채점 결과</h3>
+        {qs.filter(q=>q.type==='essay').map(q=>{
+          const g = detail.grades&&detail.grades[q.id];
+          const sc = g?g.score:0;
+          const col=['#dc2626','#ea580c','#ca8a04','#16a34a','#059669'][sc];
+          return (
+            <div key={q.id} className="card" style={{marginBottom:12}}>
+              <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
+                <span style={{fontSize:14,fontWeight:700}}>{q.id}번</span>
+                <span className="badge badge-전이적">전이적</span>
+                <div style={{marginLeft:'auto',display:'flex',alignItems:'center',gap:6}}>
+                  <div style={{width:32,height:32,borderRadius:'50%',background:col,color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700,fontSize:16}}>{sc}</div>
+                  <span style={{fontSize:13,color:'#64748b'}}>/4점</span>
+                </div>
+              </div>
+              <div style={{fontSize:13,background:'#f8fafc',borderRadius:8,padding:'10px 12px',marginBottom:8,lineHeight:1.7,border:'1px solid #e2e8f0'}}>
+                <div style={{fontSize:11,color:'#94a3b8',marginBottom:4,fontWeight:600}}>학생 답안</div>
+                {detail.answers[q.id]||<span style={{color:'#94a3b8',fontStyle:'italic'}}>무응답</span>}
+              </div>
+              {g&&<div style={{fontSize:12,color:'#4c1d95',background:'#ede9fe',borderRadius:6,padding:'8px 12px'}}><span style={{fontWeight:600}}>AI 피드백</span>: {g.feedback}</div>}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  /* 메인 대시보드 */
+  return (
+    <div className="page" style={{maxWidth:780,margin:'0 auto'}}>
+      <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:16}}>
+        <button className="btn" style={{fontSize:13}} onClick={onBack}>← 처음으로</button>
+        <button className="btn" style={{fontSize:13,background:'#f0fdf4',borderColor:'#86efac',color:'#166534'}} onClick={loadData}>↻ 새로고침</button>
+        {loadErr&&<span style={{fontSize:12,color:'#dc2626'}}>{loadErr}</span>}
+      </div>
+      <h2 style={{fontSize:22,fontWeight:700,marginBottom:20}}>교사 결과 대시보드</h2>
+
+      <div style={{background:'#f0fdf4',border:'1px solid #86efac',borderRadius:12,padding:'16px 18px',marginBottom:24}}>
+        <div style={{fontSize:14,fontWeight:700,color:'#166534',marginBottom:12}}>엑셀 내보내기 — 학생 1명 = 1행</div>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12}}>
+          <button className="btn btn-excel" style={{fontSize:13,padding:'10px 18px'}} onClick={()=>doExport('설명집단','5학년_개념이해도_설명집단.xlsx')} disabled={exporting}>↓ 설명집단</button>
+          <button className="btn btn-excel" style={{fontSize:13,padding:'10px 18px'}} onClick={()=>doExport('질문집단','5학년_개념이해도_질문집단.xlsx')} disabled={exporting}>↓ 질문집단</button>
+          <button className="btn btn-excel2" style={{fontSize:13,padding:'10px 18px'}} onClick={()=>doExport(null,'5학년_개념이해도_전체.xlsx')} disabled={exporting}>↓ 전체 (집단별 시트)</button>
+        </div>
+        <div style={{fontSize:11,color:'#4d7c0f',lineHeight:1.8}}>
+          열 구성: 학생ID · 집단 ·
+          <span style={{background:'#bbf7d0',padding:'1px 6px',borderRadius:4,margin:'0 3px'}}>01_총점 · 01_사실 · 01_적용 · 01_전이</span>
+          <span style={{background:'#fef08a',padding:'1px 6px',borderRadius:4,margin:'0 3px'}}>02_총점 · 02_사실 · 02_적용 · 02_전이</span>
+          <span style={{background:'#ddd6fe',padding:'1px 6px',borderRadius:4,margin:'0 3px'}}>03_총점 · 03_사실 · 03_적용 · 03_전이</span>
+        </div>
+      </div>
+
+      {/* ── 내적 타당도용 문항별 점수 ── */}
+      <div style={{background:'#eff6ff',border:'1px solid #93c5fd',borderRadius:12,padding:'16px 18px',marginBottom:16}}>
+        <div style={{fontSize:14,fontWeight:700,color:'#1e40af',marginBottom:8}}>📊 문항별 점수 내보내기 — 내적 타당도(Cronbach's α)용</div>
+        <div style={{fontSize:12,color:'#3730a3',marginBottom:12,lineHeight:1.7}}>
+          형별 시트 · 학생 1명 = 1행 · 열: 학생ID · 집단 · 문1~문15 개별점수 · 총점<br/>
+          <span style={{fontSize:11,color:'#6366f1'}}>→ SPSS/R에서 Cronbach's α 계산에 바로 사용 가능</span>
+        </div>
+        <button className="btn btn-blue" style={{fontSize:13,padding:'10px 20px'}}
+          onClick={()=>doExportItem('5학년_문항별점수_알파용.xlsx')} disabled={exporting}>
+          ↓ 문항별 점수 다운로드 (A·B·C형 시트)
+        </button>
+      </div>
+
+      {/* ── 서술형 채점 신뢰도용 ── */}
+      <div style={{background:'#fdf4ff',border:'1px solid #d8b4fe',borderRadius:12,padding:'16px 18px',marginBottom:24}}>
+        <div style={{fontSize:14,fontWeight:700,color:'#6b21a8',marginBottom:8}}>✍️ 서술형 채점 신뢰도 내보내기 — Cohen's κ / ICC용</div>
+        <div style={{fontSize:12,color:'#581c87',marginBottom:12,lineHeight:1.7}}>
+          형별 시트 · 열: 학생ID · 집단 · 문11~문15별 <b>AI채점(1)</b> + <b>교사채점(2)</b> 병기<br/>
+          <span style={{fontSize:11,color:'#7c3aed'}}>→ 교사채점(2) 칸에 직접 점수 입력 후 SPSS/R에서 κ 또는 ICC 계산</span>
+        </div>
+        <button className="btn btn-purple" style={{fontSize:13,padding:'10px 20px'}}
+          onClick={()=>doExportEssay('5학년_서술형신뢰도_카파용.xlsx')} disabled={exporting}>
+          ↓ 서술형 신뢰도 시트 다운로드 (A·B·C형 시트)
+        </button>
+      </div>
+
+      <div style={{display:'flex',gap:8,marginBottom:14}}>
+        {['설명집단','질문집단'].map(g=>(
+          <button key={g} className={`btn ${selGroup===g?'btn-green':''}`} style={{flex:1,padding:'14px',fontSize:15,fontWeight:selGroup===g?700:400}} onClick={()=>setSelGroup(g)}>{g}</button>
+        ))}
+      </div>
+      <div style={{display:'flex',gap:8,marginBottom:20}}>
+        {[['A','사전검사','btn-blue'],['B','즉각사후검사','btn-amber'],['C','파지검사','btn-purple']].map(([k,lb,bc])=>(
+          <button key={k} className={`btn ${selTest===k?bc:''}`} style={{flex:1,padding:'11px 4px',fontSize:14}} onClick={()=>setSelTest(k)}>
+            <div style={{fontWeight:700}}>{k}형</div><div style={{fontSize:11,marginTop:3,opacity:0.8}}>{lb}</div>
+          </button>
+        ))}
+      </div>
+
+      {filtered.length>0&&(
+        <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:16}}>
+          {[['응시 인원',`${filtered.length}명`,'#dcfce7','#166534'],['총점 평균',avg(filtered,r=>r.scores.total),'#dbeafe','#1e40af'],['사실적 평균',avg(filtered,r=>r.scores.사실적),'#fef3c7','#92400e'],['적용적 평균',avg(filtered,r=>r.scores.적용적),'#fef3c7','#92400e'],['전이적 평균',avg(filtered,r=>r.scores.전이적),'#ede9fe','#4c1d95']].map(([lb,val,bg,tc])=>(
+            <div key={lb} style={{background:bg,borderRadius:8,padding:'6px 14px',fontSize:13,color:tc,fontWeight:600}}>{lb}: {val}</div>
+          ))}
+        </div>
+      )}
+
+      {filtered.length===0 ? (
+        <div style={{textAlign:'center',padding:'4rem 2rem',color:'#94a3b8',background:'#f8fafc',borderRadius:14,border:'1px dashed #e2e8f0'}}>
+          <div style={{fontSize:36,marginBottom:12}}>📋</div>
+          <p style={{fontSize:15}}>{selGroup}의 {EXAMS[selTest].label} 결과가 아직 없습니다.</p>
+        </div>
+      ) : (
+        <>
+          <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10,padding:'10px 12px',background:checkedList.length?'#fef2f2':'#f8fafc',borderRadius:8,border:`1px solid ${checkedList.length?'#fca5a5':'#e2e8f0'}`}}>
+            <span style={{fontSize:13,color:'#475569'}}>
+              {checkedList.length>0 ? `${checkedList.length}개 선택됨` : '행을 선택하면 삭제할 수 있습니다'}
+            </span>
+            <button
+              style={{marginLeft:'auto',padding:'6px 16px',borderRadius:7,border:'1px solid #fca5a5',background:checkedList.length?'#dc2626':'#f1f5f9',color:checkedList.length?'#fff':'#94a3b8',fontWeight:600,fontSize:13,cursor:checkedList.length?'pointer':'not-allowed',fontFamily:'inherit'}}
+              onClick={deleteChecked} disabled={!checkedList.length||deleting}>
+              {deleting ? '삭제 중...' : '🗑 선택 삭제'}
+            </button>
+          </div>
+
+          <div style={{overflowX:'auto'}}>
+            <table>
+              <thead>
+                <tr>
+                  <th style={{textAlign:'center',width:36}}>
+                    <input type="checkbox" checked={allChecked} onChange={toggleAll} style={{width:15,height:15,cursor:'pointer'}}/>
+                  </th>
+                  <th>학생 ID</th>
+                  <th style={{textAlign:'center',color:'#1e40af'}}>사실적<br/><span style={{fontSize:10,fontWeight:400,color:'#64748b'}}>/10</span></th>
+                  <th style={{textAlign:'center',color:'#92400e'}}>적용적<br/><span style={{fontSize:10,fontWeight:400,color:'#64748b'}}>/10</span></th>
+                  <th style={{textAlign:'center',color:'#4c1d95'}}>전이적<br/><span style={{fontSize:10,fontWeight:400,color:'#64748b'}}>/20</span></th>
+                  <th style={{textAlign:'center',background:'#f0fdf4',color:'#166534'}}>총점<br/><span style={{fontSize:10,fontWeight:400,color:'#64748b'}}>/40</span></th>
+                  <th style={{textAlign:'center'}}>제출 시각</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.sort((a,b)=>a.studentId.localeCompare(b.studentId)).map(r=>(
+                  <tr key={r.studentId} style={{background:checked[ck(r)]?'#fef2f2':''}}>
+                    <td style={{textAlign:'center'}}>
+                      <input type="checkbox" checked={!!checked[ck(r)]} onChange={()=>toggleCheck(r)} style={{width:15,height:15,cursor:'pointer'}}/>
+                    </td>
+                    <td style={{fontWeight:700}}>{r.studentId}</td>
+                    <td className="sc" style={{color:'#1e40af'}}>{r.scores.사실적}</td>
+                    <td className="sc" style={{color:'#92400e'}}>{r.scores.적용적}</td>
+                    <td className="sc" style={{color:'#4c1d95'}}>{r.scores.전이적}</td>
+                    <td className="sc" style={{fontWeight:700,background:'#f0fdf4',color:'#166534'}}>{r.scores.total}</td>
+                    <td style={{fontSize:12,color:'#94a3b8',textAlign:'center'}}>{r.timestamp?new Date(r.timestamp).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):'-'}</td>
+                    <td><button className="btn" style={{padding:'5px 12px',fontSize:12}} onClick={()=>setDetailId(r.studentId)}>상세보기</button></td>
+                  </tr>
+                ))}
+                {filtered.length>1&&(
+                  <tr style={{background:'#f8fafc',fontWeight:700}}>
+                    <td></td>
+                    <td style={{color:'#475569',fontSize:12}}>평균</td>
+                    <td className="sc">{avg(filtered,r=>r.scores.사실적)}</td>
+                    <td className="sc">{avg(filtered,r=>r.scores.적용적)}</td>
+                    <td className="sc">{avg(filtered,r=>r.scores.전이적)}</td>
+                    <td className="sc" style={{color:'#16a34a'}}>{avg(filtered,r=>r.scores.total)}</td>
+                    <td></td><td></td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      <p style={{fontSize:11,color:'#94a3b8',textAlign:'center',marginTop:20}}>10초마다 자동 갱신 | 저장소: Google Sheets</p>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════
+   교사 로그인
+══════════════════════════════════════════ */
+function TeacherLogin({ onSuccess, onBack }) {
+  const [pw, setPw]     = useState('');
+  const [err, setErr]   = useState('');
+  const [show, setShow] = useState(false);
+
+  const check = () => {
+    if (pw === TEACHER_PASSWORD) { onSuccess(); }
+    else { setErr('비밀번호가 틀렸습니다. 다시 입력해 주세요.'); setPw(''); }
+  };
+
+  return (
+    <div style={{padding:'3rem 1.5rem',maxWidth:400,margin:'0 auto'}}>
+      <button className="btn" style={{marginBottom:28,fontSize:13}} onClick={onBack}>← 처음으로</button>
+      <div style={{textAlign:'center',marginBottom:32}}>
+        <div style={{width:64,height:64,borderRadius:'50%',background:'#dbeafe',display:'flex',alignItems:'center',justifyContent:'center',margin:'0 auto 16px',fontSize:28}}>🔒</div>
+        <h2 style={{fontSize:22,fontWeight:700,marginBottom:6}}>교사 전용</h2>
+        <p style={{fontSize:14,color:'#64748b'}}>비밀번호를 입력하세요</p>
+      </div>
+      <div style={{position:'relative',marginBottom:16}}>
+        <input
+          type={show ? 'text' : 'password'}
+          placeholder="비밀번호 입력"
+          value={pw}
+          onChange={e=>{setPw(e.target.value);setErr('');}}
+          onKeyDown={e=>{ if(e.key==='Enter') check(); }}
+          style={{fontSize:17,paddingRight:48}}
+          autoFocus
+        />
+        <button onClick={()=>setShow(s=>!s)}
+          style={{position:'absolute',right:12,top:'50%',transform:'translateY(-50%)',background:'none',border:'none',cursor:'pointer',fontSize:18,color:'#94a3b8',padding:4}}>
+          {show ? '🙈' : '👁️'}
+        </button>
+      </div>
+      {err && (
+        <div style={{background:'#fef2f2',border:'1px solid #fca5a5',borderRadius:8,padding:'10px 14px',marginBottom:16,fontSize:14,color:'#dc2626'}}>{err}</div>
+      )}
+      <button className="btn btn-blue" style={{width:'100%',padding:'16px',fontSize:17}} onClick={check}>확인 →</button>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════
+   앱 라우터
+══════════════════════════════════════════ */
+function App() {
+  const [view, setView]   = useState('home');
+  const [sInfo, setSInfo] = useState(null);
+  const reset = () => { setView('home'); setSInfo(null); };
+
+  if (view==='home')          return <Home onStudent={()=>setView('login')} onTeacher={()=>setView('teacher-login')}/>;
+  if (view==='login')         return <StudentLogin onBack={reset} onNext={info=>{setSInfo(info);setView('exam');}}/>;
+  if (view==='exam' && sInfo) return <ExamInterface {...sInfo} onDone={()=>setView('done')}/>;
+  if (view==='done')          return <StudentDone/>;
+  if (view==='teacher-login') return <TeacherLogin onBack={reset} onSuccess={()=>setView('teacher')}/>;
+  if (view==='teacher')       return <TeacherDashboard onBack={reset}/>;
+  return null;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
